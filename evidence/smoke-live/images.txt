@@ -1,0 +1,13 @@
+Docker image ID (SHA-256 prefix, 12 hex)
+mlops-demo-celery-worker-1 838647dc011e
+mlops-demo-celery-beat-1 838647dc011e
+mlops-demo-control-plane-1 838647dc011e
+mlops-demo-minio-1 8f5871e8b468
+mlops-demo-consumer-1 e35048d136e6
+mlops-demo-model-server-1 8df40f063f14
+mlops-demo-postgres-1 dc17045ccfd3
+mlops-demo-redis-queue-1 8b81dd37ff02
+mlops-demo-redis-cache-1 8b81dd37ff02
+mlops-demo-traefik-1 d6858791f9e7
+mlops-demo-redpanda-1 468bd13a9f2b
+runtime a1e428b566cd

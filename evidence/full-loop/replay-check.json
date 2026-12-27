@@ -1,0 +1,11 @@
+{
+  "cases": 3000,
+  "versions": 1,
+  "champion": "b24f2008",
+  "positive_outcomes": 1101,
+  "errors": 1589,
+  "first_prediction": "2026-12-26T10:10:03+00:00",
+  "last_prediction": "2026-12-26T10:10:43+00:00",
+  "first_outcome": "2026-12-26T10:11:03+00:00",
+  "last_outcome": "2026-12-26T10:11:43+00:00"
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theo dõi tái nhập viện</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+<header><div class="shell mast">
+  <a href="/">Theo dõi tái nhập viện</a>
+  <nav aria-label="Điều hướng"><a href="/#cases">Danh sách theo dõi</a><a href="/#record">Nhập hồ sơ</a><a href="/giam-sat">Giám sát mô hình</a></nav>
+</div></header>
+<main class="shell">
+  {% block banner %}{% endblock %}
+  <div class="intro">
+    <h1>{% block title %}{% endblock %}</h1>
+    <p>Demo kỹ thuật bằng dữ liệu ẩn danh, không dùng để ra quyết định lâm sàng.</p>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

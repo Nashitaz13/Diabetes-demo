@@ -1,0 +1,12 @@
+[
+  {
+    "minute_utc": "2026-12-26T15:05",
+    "status": 200,
+    "requests": 2032
+  },
+  {
+    "minute_utc": "2026-12-26T15:06",
+    "status": 200,
+    "requests": 971
+  }
+]

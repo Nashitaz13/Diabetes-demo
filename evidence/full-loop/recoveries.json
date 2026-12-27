@@ -1,0 +1,7 @@
+[
+  {
+    "attempt": 1,
+    "utc": "2026-12-26T10:03:18Z",
+    "note": "Lô gửi lúc 10:00 UTC chạy nhầm bằng Python 3.14 của hệ thống. Cùng CSV và seed nhưng các phiên bản thư viện khác làm tập Replay khác kế hoạch, thể hiện ở 1.096 nhãn dương dịch chuyển và 1.562 lỗi. Đã tắt CT Live của gói demo trước khi chốt cửa sổ. Không nộp nhãn hoặc lấy kết quả B4 từ episode này. Khôi phục lần 1 dùng môi trường Python 3.12 của demo (NumPy 1.26.4, pandas 2.2.3, scikit-learn 1.7.2). Kiểm lại ngoài tuyến đủ 3.000 ca, 331 nhãn dương gốc và 1.101 nhãn dương dịch chuyển, khớp lô đã chốt. Bằng chứng lô hủy nằm ở [timeline](demo-app/evidence/full-loop/runtime-recovery/timeline.jsonl)."
+  }
+]

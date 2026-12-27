@@ -1,0 +1,21 @@
+{
+  "training": {
+    "status": "completed",
+    "started_at": "2026-12-26T08:54:43.647148Z",
+    "completed_at": "2026-12-26T08:56:47.565637Z",
+    "vcpu": 2,
+    "memory_mb": 2816
+  },
+  "build": {
+    "status": "failed",
+    "logs": [
+      "Starting BUILD process",
+      "Downloading artifact to model.joblib...",
+      "Download completed.",
+      "Installing non-platform package requirements for validation...",
+      "Build runner execution failed reason=\"module 'src.image_build' has no attribute 'write_pytorch_cpu_requirements'\"",
+      "BUILD_EOF_ERROR"
+    ]
+  },
+  "candidate_created": false
+}

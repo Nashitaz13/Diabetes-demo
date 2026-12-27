@@ -1,0 +1,327 @@
+{
+  "activation": {
+    "baseline_started": "2026-12-26T09:45:05+00:00",
+    "baseline_ready": "2026-12-26T09:55:08+00:00",
+    "activated_at": "2026-12-26T10:05:17+00:00",
+    "old_periods_closed": true,
+    "new_episode_verified": true,
+    "policy_version": 5,
+    "verify_rounds": [
+      219,
+      293
+    ]
+  },
+  "before": {
+    "utc": "2026-12-26T10:05:24+00:00",
+    "event": "before",
+    "probe": {
+      "prediction": "4d87c79e",
+      "version": "b24f2008",
+      "probability": 0.11194333141900364,
+      "threshold": 0.10989036017720973
+    }
+  },
+  "after": {
+    "utc": "2026-12-26T10:22:20+00:00",
+    "event": "after",
+    "probe": {
+      "prediction": "473877d2",
+      "version": "b24f2008",
+      "probability": 0.11194333141900364,
+      "threshold": 0.10989036017720973
+    }
+  },
+  "batch": {
+    "utc": "2026-12-26T10:10:46+00:00",
+    "event": "batch-completed",
+    "rows": 3000,
+    "errors": 1589,
+    "error_rate": 0.5296666666666666,
+    "cohort_parity": true
+  },
+  "window": {
+    "ordinal": 2,
+    "status": "sealed",
+    "sample_count": 3000,
+    "starts_at": "2026-12-26T10:10:00Z",
+    "ends_at": "2026-12-26T10:15:00Z",
+    "sealed_at": "2026-12-26T10:16:03.754228Z"
+  },
+  "drift": {
+    "status": "completed",
+    "has_drift": false,
+    "drift_score": 0.0
+  },
+  "decisions": [
+    {
+      "action": "request_labels",
+      "reason": "round_one",
+      "labels": {
+        "verify": 0,
+        "train": 0,
+        "gate": 0
+      },
+      "evidence": {
+        "recorded": true,
+        "round": 1,
+        "triggers": [
+          "audit"
+        ],
+        "sample_count": 0,
+        "positive_labels": 0,
+        "observed_error": null,
+        "interval": null,
+        "disagreement": null,
+        "delta_harm": 0.06,
+        "min_positive_labels": 1,
+        "tau_disagree": null
+      },
+      "decided_at": "2026-12-26T10:16:43.186967Z"
+    },
+    {
+      "action": "request_labels",
+      "reason": "round_two",
+      "labels": {
+        "verify": 219,
+        "train": 0,
+        "gate": 0
+      },
+      "evidence": {
+        "recorded": true,
+        "round": 2,
+        "triggers": [
+          "audit"
+        ],
+        "sample_count": 219,
+        "positive_labels": 74,
+        "observed_error": 0.5616438356164384,
+        "interval": [
+          0.11915261510388139,
+          0.2510968156554089
+        ],
+        "disagreement": 0.18997123897215723,
+        "delta_harm": 0.06,
+        "min_positive_labels": 1,
+        "tau_disagree": 0.05
+      },
+      "decided_at": "2026-12-26T10:17:03.209665Z"
+    },
+    {
+      "action": "hold",
+      "reason": "confirmed_harm",
+      "labels": {
+        "verify": 512,
+        "train": 0,
+        "gate": 0
+      },
+      "evidence": {
+        "recorded": true,
+        "round": 2,
+        "triggers": [
+          "audit"
+        ],
+        "sample_count": 512,
+        "positive_labels": 194,
+        "observed_error": 0.548828125,
+        "interval": [
+          0.12882851972560677,
+          0.21717267188573736
+        ],
+        "disagreement": 0.17715552835571885,
+        "delta_harm": 0.06,
+        "min_positive_labels": 1,
+        "tau_disagree": 0.05
+      },
+      "decided_at": "2026-12-26T10:17:23.215946Z"
+    },
+    {
+      "action": "hold",
+      "reason": "collecting_train_and_gate_labels",
+      "labels": {
+        "verify": 512,
+        "train": 0,
+        "gate": 0
+      },
+      "evidence": {
+        "recorded": true,
+        "round": 2,
+        "triggers": [
+          "audit"
+        ],
+        "sample_count": 512,
+        "positive_labels": 194,
+        "observed_error": 0.548828125,
+        "interval": [
+          0.12882851972560677,
+          0.21717267188573736
+        ],
+        "disagreement": 0.17715552835571885,
+        "delta_harm": 0.06,
+        "min_positive_labels": 1,
+        "tau_disagree": 0.05
+      },
+      "decided_at": "2026-12-26T10:17:23.232153Z"
+    },
+    {
+      "action": "retrain",
+      "reason": "label_requirements_met",
+      "labels": {
+        "verify": 512,
+        "train": 220,
+        "gate": 328
+      },
+      "evidence": {
+        "recorded": true,
+        "round": 2,
+        "triggers": [
+          "audit"
+        ],
+        "sample_count": 512,
+        "positive_labels": 194,
+        "observed_error": 0.548828125,
+        "interval": [
+          0.12882851972560677,
+          0.21717267188573736
+        ],
+        "disagreement": 0.17715552835571885,
+        "delta_harm": 0.06,
+        "min_positive_labels": 1,
+        "tau_disagree": 0.05
+      },
+      "decided_at": "2026-12-26T10:17:43.326796Z"
+    }
+  ],
+  "run": {
+    "state": "failed",
+    "reason": "minimum_primary_improvement",
+    "created_at": "2026-12-26T10:17:43.332330Z",
+    "completed_at": "2026-12-26T10:22:13.286162Z",
+    "candidate": "34c7e329",
+    "steps": [
+      {
+        "step": "snapshot",
+        "status": "succeeded",
+        "started_at": "2026-12-26T10:17:53.223316Z",
+        "completed_at": "2026-12-26T10:18:16.292948Z"
+      },
+      {
+        "step": "training",
+        "status": "succeeded",
+        "started_at": "2026-12-26T10:18:16.293543Z",
+        "completed_at": "2026-12-26T10:19:53.386069Z"
+      },
+      {
+        "step": "build",
+        "status": "succeeded",
+        "started_at": "2026-12-26T10:19:53.386756Z",
+        "completed_at": "2026-12-26T10:20:53.273047Z"
+      },
+      {
+        "step": "staging",
+        "status": "succeeded",
+        "started_at": "2026-12-26T10:20:53.273643Z",
+        "completed_at": "2026-12-26T10:21:19.880667Z"
+      },
+      {
+        "step": "gate",
+        "status": "succeeded",
+        "started_at": "2026-12-26T10:21:19.881520Z",
+        "completed_at": "2026-12-26T10:22:13.281267Z"
+      }
+    ],
+    "gate": {
+      "status": "fail",
+      "reason": "minimum_primary_improvement",
+      "metric": "average_precision",
+      "candidate": 0.3390587368527157,
+      "champion": 0.3312390632598682,
+      "margin": 0.01,
+      "delta": null,
+      "historical": {
+        "rows": 8477,
+        "champion": {
+          "fnr": 0.4400428265524625,
+          "brier": 0.09625822243923171,
+          "recall": 0.5599571734475375,
+          "primary": 0.16150739903637704
+        },
+        "candidate": {
+          "fnr": 0.3993576017130621,
+          "brier": 0.096253303924901,
+          "recall": 0.6006423982869379,
+          "primary": 0.1618899797456316
+        },
+        "positives": 934
+      },
+      "evaluated_at": null
+    }
+  },
+  "approval": null,
+  "feedback": [
+    {
+      "utc": "2026-12-26T10:16:50+00:00",
+      "event": "feedback",
+      "accepted": 219,
+      "duplicate": 0,
+      "late": 0,
+      "invalid": 0,
+      "not_found": 0
+    },
+    {
+      "utc": "2026-12-26T10:17:09+00:00",
+      "event": "feedback",
+      "accepted": 293,
+      "duplicate": 0,
+      "late": 0,
+      "invalid": 0,
+      "not_found": 0
+    },
+    {
+      "utc": "2026-12-26T10:17:33+00:00",
+      "event": "feedback",
+      "accepted": 548,
+      "duplicate": 0,
+      "late": 0,
+      "invalid": 0,
+      "not_found": 0
+    }
+  ],
+  "comparison": null,
+  "recoveries": [
+    {
+      "attempt": 1,
+      "utc": "2026-12-26T10:03:18Z",
+      "note": "Lô gửi lúc 10:00 UTC chạy nhầm bằng Python 3.14 của hệ thống. Cùng CSV và seed nhưng các phiên bản thư viện khác làm tập Replay khác kế hoạch, thể hiện ở 1.096 nhãn dương dịch chuyển và 1.562 lỗi. Đã tắt CT Live của gói demo trước khi chốt cửa sổ. Không nộp nhãn hoặc lấy kết quả B4 từ episode này. Khôi phục lần 1 dùng môi trường Python 3.12 của demo (NumPy 1.26.4, pandas 2.2.3, scikit-learn 1.7.2). Kiểm lại ngoài tuyến đủ 3.000 ca, 331 nhãn dương gốc và 1.101 nhãn dương dịch chuyển, khớp lô đã chốt. Bằng chứng lô hủy nằm ở [timeline](demo-app/evidence/full-loop/runtime-recovery/timeline.jsonl)."
+    }
+  ],
+  "gate_checks": [
+    {
+      "id": "C1",
+      "value": 0.00781967359284752,
+      "comparison": ">=",
+      "limit": 0.01,
+      "pass": false
+    },
+    {
+      "id": "C2",
+      "value": -0.0003825807092545652,
+      "comparison": "<=",
+      "limit": 0.01,
+      "pass": true
+    },
+    {
+      "id": "C3",
+      "value": -0.0406852248394004,
+      "comparison": "<=",
+      "limit": 0.03,
+      "pass": true
+    },
+    {
+      "id": "C4",
+      "value": -4.918514330709556e-06,
+      "comparison": "<=",
+      "limit": 0.01,
+      "pass": true
+    }
+  ]
+}

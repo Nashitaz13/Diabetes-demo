@@ -1,0 +1,74 @@
+[
+  {
+    "ordinal": 3,
+    "policy_version": 2,
+    "starts_at": "2026-12-26T08:35:00Z",
+    "ends_at": "2026-12-26T08:40:00Z",
+    "sealed_at": "2026-12-26T08:41:08.806138Z",
+    "status": "invalid",
+    "sample_count": 0,
+    "reason": "empty_window",
+    "late_count": 0,
+    "champion": "b24f2008",
+    "decisions": [
+      {
+        "action": "hold",
+        "reason": "invalid_evidence",
+        "labels": {
+          "verify": 0,
+          "train": 0,
+          "gate": 0
+        },
+        "decided_at": "2026-12-26T08:41:18.731591Z"
+      }
+    ]
+  },
+  {
+    "ordinal": 14,
+    "policy_version": 1,
+    "starts_at": "2026-12-26T08:36:00Z",
+    "ends_at": "2026-12-26T08:39:00Z",
+    "sealed_at": "2026-12-26T08:40:09.504587Z",
+    "status": "sealed",
+    "sample_count": 504,
+    "reason": null,
+    "late_count": 0,
+    "champion": "b24f2008",
+    "decisions": [
+      {
+        "action": "hold",
+        "reason": "champion_or_policy_changed",
+        "labels": {
+          "verify": 0,
+          "train": 0,
+          "gate": 0
+        },
+        "decided_at": "2026-12-26T08:40:48.731024Z"
+      }
+    ]
+  },
+  {
+    "ordinal": 13,
+    "policy_version": 1,
+    "starts_at": "2026-12-26T08:33:00Z",
+    "ends_at": "2026-12-26T08:36:00Z",
+    "sealed_at": "2026-12-26T08:37:09.742941Z",
+    "status": "sealed",
+    "sample_count": 2496,
+    "reason": null,
+    "late_count": 0,
+    "champion": "b24f2008",
+    "decisions": [
+      {
+        "action": "hold",
+        "reason": "champion_or_policy_changed",
+        "labels": {
+          "verify": 0,
+          "train": 0,
+          "gate": 0
+        },
+        "decided_at": "2026-12-26T08:38:08.683724Z"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "rows": 3000,
+  "patients": 2772,
+  "outcomes_changed": 770,
+  "clean_errors": 1105,
+  "shifted_errors": 1589,
+  "original_positive": 331,
+  "shifted_positive": 1101,
+  "threshold": 0.10989036017720973
+}

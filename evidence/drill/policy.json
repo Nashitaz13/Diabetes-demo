@@ -1,0 +1,39 @@
+{
+  "window": {
+    "size_rows": 3000,
+    "grace_seconds": 0,
+    "duration_seconds": 300
+  },
+  "audit": {
+    "every_n_windows": 1,
+    "first_round_rows": 96,
+    "second_round_rows": 128
+  },
+  "thresholds": {
+    "delta_harm": 0.06,
+    "delta_keep": 0.02,
+    "tau_disagree": 0.05,
+    "min_positive_labels": 1
+  },
+  "gate": {
+    "metric": "average_precision",
+    "min_rows": 300,
+    "min_positives": 25,
+    "historical_max_recall_loss": 0.03,
+    "historical_max_primary_loss": 0.01,
+    "minimum_primary_improvement": 0.01,
+    "historical_max_brier_increase": 0.01
+  },
+  "train": {
+    "min_rows": 200,
+    "min_positives": 20
+  },
+  "reference": {
+    "rows": 8411,
+    "errors": 3158
+  },
+  "cutover": {
+    "mode": "manual_approval"
+  },
+  "cpu_profile": "small"
+}

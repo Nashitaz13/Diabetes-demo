@@ -1,0 +1,11 @@
+{
+  "build": "64f11b72",
+  "started_at": "2026-12-26T09:41:11+00:00",
+  "observed_done_at": "2026-12-26T09:44:55+00:00",
+  "state": "ready",
+  "checks": {
+    "Installing non-platform package requirements": true,
+    "Build completed successfully": true,
+    "write_pytorch_cpu_requirements": false
+  }
+}

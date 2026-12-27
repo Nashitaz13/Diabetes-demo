@@ -1,0 +1,2 @@
+{"utc": "2026-12-26T08:29:11+00:00", "event": "before", "probe": {"prediction": "eb4b7348", "version": "b24f2008", "probability": 0.11194333141900364}}
+{"utc": "2026-12-26T08:36:12+00:00", "event": "batch-completed", "rows": 3000, "errors": 1589, "error_rate": 0.5296666666666666}

@@ -1,0 +1,11 @@
+{
+    "utc":  "2026-12-26T10:23:36.1833641Z",
+    "demo_containers_stopped":  11,
+    "demo_deployments_stopped":  1,
+    "volumes_preserved":  true,
+    "packager_restored":  true,
+    "encantado_services_running":  11,
+    "gateway_http":  200,
+    "control_plane_http":  401,
+    "other_deployments_still_running":  4
+}

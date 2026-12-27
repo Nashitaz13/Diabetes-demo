@@ -1,0 +1,59 @@
+{
+  "utc": "2026-12-26T08:08:35+00:00",
+  "window": {
+    "ordinal": 3,
+    "starts_at": "2026-12-26T08:03:00Z",
+    "ends_at": "2026-12-26T08:06:00Z",
+    "sealed_at": "2026-12-26T08:07:04.789739Z",
+    "sample_count": 500,
+    "status": "sealed"
+  },
+  "drift_status": "completed",
+  "decision_history": [
+    {
+      "action": "request_labels",
+      "reason": "round_one",
+      "labels": {
+        "verify": 0,
+        "train": 0,
+        "gate": 0
+      },
+      "decided_at": "2026-12-26T08:07:44.600236Z"
+    },
+    {
+      "action": "request_labels",
+      "reason": "round_two",
+      "labels": {
+        "verify": 96,
+        "train": 0,
+        "gate": 0
+      },
+      "decided_at": "2026-12-26T08:08:04.751147Z"
+    },
+    {
+      "action": "hold",
+      "reason": "inconclusive",
+      "labels": {
+        "verify": 224,
+        "train": 0,
+        "gate": 0
+      },
+      "decided_at": "2026-12-26T08:08:24.574074Z"
+    }
+  ],
+  "requested": 225,
+  "received": 225,
+  "window_requested": 224,
+  "gate": null,
+  "duplicate_submission": {
+    "prediction": "40b62116",
+    "accepted": 0,
+    "duplicate": 1,
+    "received_after": 225
+  },
+  "window_champion": "b24f2008",
+  "after": {
+    "prediction": "76596eb7",
+    "version": "b24f2008"
+  }
+}

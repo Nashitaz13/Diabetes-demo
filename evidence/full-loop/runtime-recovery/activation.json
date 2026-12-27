@@ -1,0 +1,12 @@
+{
+  "baseline_started": "2026-12-26T09:45:05+00:00",
+  "baseline_ready": "2026-12-26T09:55:08+00:00",
+  "activated_at": "2026-12-26T09:55:33+00:00",
+  "old_periods_closed": true,
+  "new_episode_verified": true,
+  "policy_version": 4,
+  "verify_rounds": [
+    219,
+    293
+  ]
+}

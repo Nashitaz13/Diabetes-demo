@@ -1,0 +1,3 @@
+{"utc": "2026-12-26T09:55:55+00:00", "event": "before", "probe": {"prediction": "2face075", "version": "b24f2008", "probability": 0.11194333141900364, "threshold": 0.10989036017720973}}
+{"utc": "2026-12-26T10:00:57+00:00", "event": "first-prediction", "observed_at": "2026-12-26T10:00:03+00:00"}
+{"utc": "2026-12-26T10:01:04+00:00", "event": "batch-completed", "rows": 3000, "errors": 1562, "error_rate": 0.5206666666666667}

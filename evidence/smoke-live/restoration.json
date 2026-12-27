@@ -1,0 +1,31 @@
+{
+  "checked": "2026-12-26T22:17:58.340966+07:00",
+  "before": 17,
+  "after": 17,
+  "missing": 0,
+  "extra": 0,
+  "restored": [
+    "encantado-celery-beat-1",
+    "encantado-celery-worker-1",
+    "encantado-consumer-1",
+    "encantado-control-plane-1",
+    "encantado-minio-1",
+    "encantado-model-server-1",
+    "encantado-postgres-1",
+    "encantado-redis-cache-1",
+    "encantado-redis-queue-1",
+    "encantado-redpanda-1",
+    "encantado-traefik-1"
+  ],
+  "deploy_untouched": 5,
+  "rq2_untouched": 1,
+  "healthy": [
+    "encantado-postgres-1",
+    "encantado-redis-cache-1",
+    "encantado-redis-queue-1",
+    "encantado-redpanda-1",
+    "encantado-traefik-1"
+  ],
+  "min_free_mib": 4970,
+  "samples": 269
+}

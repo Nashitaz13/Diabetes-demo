@@ -1,0 +1,15 @@
+{
+  "design_partition": "patient-group split Validation, separate from Replay",
+  "partition_seed": 445,
+  "proxy_fit_sample_seed": 2718,
+  "label_sampling_seed": 1701,
+  "proxy_added_samples": 600,
+  "baseline_error": 0.37970805550549647,
+  "eligible_group_fraction": 0.2782483330329789,
+  "levels": [
+    {"fraction": 0.5, "shifted_error": 0.4561782903826515, "champion_ap": 0.2338101220967876, "proxy_ap": 0.2372296240899642},
+    {"fraction": 0.75, "shifted_error": 0.4982879798161831, "champion_ap": 0.2724885067385716, "proxy_ap": 0.2809483677626984},
+    {"fraction": 1.0, "shifted_error": 0.537934763020364, "champion_ap": 0.3161543407641651, "proxy_ap": 0.3326664374346716}
+  ],
+  "chosen_fraction": 1.0
+}

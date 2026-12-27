@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-12-26T22:17:10.442659+07:00",
+  "window": {
+    "ordinal": 61,
+    "starts_at": "2026-12-26T15:05:00Z",
+    "ends_at": "2026-12-26T15:10:00Z",
+    "sample_count": 3003,
+    "status": "sealed"
+  },
+  "verify": {
+    "quota": 147968,
+    "held": 0,
+    "used": 513,
+    "available": 147455,
+    "ledger_used": 513
+  },
+  "policy_version": 5,
+  "requests": [
+    {
+      "purpose": "verify",
+      "status": "expired",
+      "expires_at": "2026-12-26T15:16:02.709581Z"
+    },
+    {
+      "purpose": "verify",
+      "status": "expired",
+      "expires_at": "2026-12-26T15:13:32.709581Z"
+    }
+  ]
+}

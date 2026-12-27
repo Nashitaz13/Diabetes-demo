@@ -1,0 +1,14 @@
+services:
+  control-plane:
+    environment:
+      EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+      CT_ENABLED: "true"
+      CT_SELF_SERVICE_ENABLED: "true"
+  celery-worker:
+    environment:
+      CT_ENABLED: "true"
+      CT_SELF_SERVICE_ENABLED: "true"
+  celery-beat:
+    environment:
+      CT_ENABLED: "true"
+      CT_SELF_SERVICE_ENABLED: "true"

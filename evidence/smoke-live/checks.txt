@@ -1,0 +1,8 @@
+1 Đạt · Có mã dự đoán, điểm và phiên bản b24f2008
+2 Không đạt · Gateway nhận số ngày âm, kiểm tra bản validation.
+3 Đạt · Đã lưu, chưa gửi
+4 Đạt · Từ chối nhãn âm sớm
+5 Đạt · Không tạo nhãn âm
+6 Đạt · Verify khớp mã dự đoán, mục và cửa sổ
+7 Đạt · Gửi lại cùng khóa, ngân sách không đổi
+8 Đạt · Giữ nhãn hết hạn tại ứng dụng

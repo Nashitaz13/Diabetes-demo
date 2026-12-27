@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 968 445" role="img" aria-labelledby="title desc">
+<title id="title">Luồng CT Live trong ứng dụng theo dõi tái nhập viện</title>
+<desc id="desc">Kiểm tra hồ sơ, gọi Champion, trả outcome và chạy B4. Khi B4 xác nhận suy giảm và đủ nhãn, nền tảng huấn luyện và đưa Candidate vào staging. Gate đạt thì chủ Project có thể duyệt để chuyển bản tại cùng URL. HOLD hoặc Gate từ chối giữ Champion hiện tại.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#14594f"/></marker></defs>
+<rect width="968" height="445" rx="18" fill="#f2f7f4"/>
+<g font-family="Segoe UI, DejaVu Sans, sans-serif" fill="#142c2b">
+<text x="38" y="46" font-size="27" font-weight="700">Luồng CT Live cho theo dõi tái nhập viện</text>
+<text x="38" y="75" font-size="14" fill="#4c6461">Ứng dụng gửi dự đoán và outcome. Nền tảng kiểm tra bằng chứng trước khi thay phiên bản.</text>
+<rect x="38" y="104" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="50" y="135" font-size="17" font-weight="700">Kiểm tra hồ sơ</text>
+<text x="50" y="159" font-size="12" fill="#4c6461">Dữ liệu hợp lệ</text>
+<rect x="270" y="104" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="282" y="135" font-size="17" font-weight="700">Champion API</text>
+<text x="282" y="159" font-size="12" fill="#4c6461">Xác suất, ngưỡng và phiên bản</text>
+<rect x="502" y="104" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="514" y="135" font-size="17" font-weight="700">Outcome về sau</text>
+<text x="514" y="159" font-size="12" fill="#4c6461">Ghép mã dự đoán, gửi nhãn CT</text>
+<rect x="734" y="104" width="196" height="78" rx="10" fill="#dcece5" stroke="#14594f" stroke-width="1.5"/>
+<text x="746" y="135" font-size="17" font-weight="700">B4 và Verify</text>
+<text x="746" y="159" font-size="12" fill="#4c6461">Đối chiếu sai số với tham chiếu</text>
+<rect x="734" y="256" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="746" y="287" font-size="17" font-weight="700">Candidate</text>
+<text x="746" y="311" font-size="12" fill="#4c6461">Train → Build → staging</text>
+<rect x="502" y="256" width="196" height="78" rx="10" fill="#dcece5" stroke="#14594f" stroke-width="1.5"/>
+<text x="514" y="287" font-size="17" font-weight="700">Gate</text>
+<text x="514" y="311" font-size="12" fill="#4c6461">AP và chỉ số lịch sử</text>
+<rect x="270" y="256" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="282" y="287" font-size="17" font-weight="700">Duyệt thủ công</text>
+<text x="282" y="311" font-size="12" fill="#4c6461">Chủ Project xác nhận</text>
+<rect x="38" y="256" width="196" height="78" rx="10" fill="#fff" stroke="#cbdad5" stroke-width="1.5"/>
+<text x="50" y="287" font-size="17" font-weight="700">Champion API</text>
+<text x="50" y="311" font-size="12" fill="#4c6461">Cùng URL, phiên bản mới</text>
+<g fill="none" stroke="#14594f" stroke-width="2" marker-end="url(#arrow)">
+<path d="M234 143H268"/><path d="M466 143H500"/><path d="M698 143H732"/>
+<path d="M832 182V254"/><path d="M734 295H700"/><path d="M502 295H468"/><path d="M270 295H236"/>
+</g>
+<rect x="747" y="204" width="171" height="28" rx="8" fill="#f2f7f4"/>
+<text x="832" y="223" text-anchor="middle" font-size="13" fill="#14594f">Suy giảm và đủ nhãn</text>
+<text x="486" y="281" text-anchor="middle" font-size="12" fill="#14594f">Đạt</text>
+<rect x="38" y="359" width="892" height="49" rx="8" fill="#dcece5"/>
+<text x="54" y="390" font-size="15" font-weight="600">B4 ghi HOLD hoặc Gate từ chối → tiếp tục phục vụ Champion hiện tại tại cùng URL.</text>
+</g>
+</svg>

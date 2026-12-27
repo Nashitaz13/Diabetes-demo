@@ -1,0 +1,38 @@
+{
+  "deployed_serving": {
+    "champion": "b24f2008",
+    "image": "sha256:a1e428b566cd8976e8fd3ff8d26ca79f6014677fbc5eb8dcd04d0d02d59768e2",
+    "source_files": {
+      "api.py": true,
+      "inference.py": true,
+      "loading.py": true,
+      "logging_utils.py": true,
+      "main.py": true,
+      "schemas.py": true,
+      "uvicorn_entrypoint.py": true
+    },
+    "champion_gateway_probe": "HTTP 200"
+  },
+  "packager": {
+    "tag": "mlops-paas-model-packager:readmission-drill-current",
+    "source_comparison": "all top-level src/*.py match",
+    "functional_build": "64f11b72"
+  },
+  "evaluation_gate": {
+    "tag": "mlops-paas-evaluation-gate:local",
+    "source_comparison": "runner.py matches"
+  },
+  "staged_serving": {
+    "candidate": "34c7e329",
+    "image": "sha256:5aa3d3b2246e4800e13edc7ee1a575e2fa94ac680ffad3ff1956249064410a78",
+    "source_files": {
+      "api.py": true,
+      "inference.py": true,
+      "loading.py": true,
+      "logging_utils.py": true,
+      "main.py": true,
+      "schemas.py": true,
+      "uvicorn_entrypoint.py": true
+    }
+  }
+}

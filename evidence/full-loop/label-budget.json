@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-12-26T10:18:58+00:00",
+  "pools": {
+    "verify": {
+      "quota": 147968,
+      "held": 0,
+      "used": 512,
+      "available": 147456,
+      "ledger_used": 512
+    },
+    "train": {
+      "quota": 220,
+      "held": 0,
+      "used": 220,
+      "available": 0,
+      "ledger_used": 220
+    },
+    "gate": {
+      "quota": 330,
+      "held": 0,
+      "used": 328,
+      "available": 2,
+      "ledger_used": 328
+    }
+  },
+  "total": {
+    "held": 0,
+    "used": 1060,
+    "ledger_used": 1060,
+    "quota": 148518,
+    "available": 147458
+  },
+  "unallocated": 0
+}
