@@ -4,24 +4,26 @@
 {% block content %}
 {% set names = {'succeeded':'Hoàn thành', 'running':'Đang chạy', 'pending':'Đang chờ', 'failed':'Thất bại', 'skipped':'Không thực hiện', 'fail':'Từ chối', 'pass':'Đạt', 'hold':'Tạm giữ'} %}
 {% set window = data.window or {} %}
-{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+{% if error %}
+<p role="alert" class="callout error">{{ error }} <a href="{{ url_for('settings_page') }}">Kiểm tra cấu hình</a></p>
+{% endif %}
 <div class="workspace">
   <section class="surface">
     <div class="heading"><h2>Lượt bảo trì gần nhất</h2>
-      {% if replay %}<a class="secondary" href="/giam-sat">Xem trực tiếp</a>
-      {% else %}<a class="secondary" href="?replay=1">Phát lại bằng chứng</a>{% endif %}
+      {% if replay %}<a class="secondary" href="{{ url_for('monitor') }}">Xem trực tiếp</a>
+      {% else %}<a class="secondary" href="{{ url_for('monitor', replay=1) }}">Phát lại bằng chứng</a>{% endif %}
     </div>
     <dl>
       {% for name, state in stages.items() %}
-      <div><dt>{{ name }}</dt><dd>{{ names.get(state, state or '—') }}</dd></div>
+      <div><dt>{{ name }}</dt><dd>{{ names.get(state, state or '-') }}</dd></div>
       {% endfor %}
       {% if replay %}
-      <div><dt>Phiên bản phục vụ lúc nghiệm thu</dt><dd>{{ data.champion or '—' }}</dd></div>
+      <div><dt>Phiên bản phục vụ lúc nghiệm thu</dt><dd>{{ data.champion or '-' }}</dd></div>
       {% if data.run.id %}<div><dt>Mã lượt bảo trì</dt><dd>{{ data.run.id }}</dd></div>{% endif %}
       {% if data.run.candidate %}<div><dt>Mã Candidate</dt><dd>{{ data.run.candidate }}</dd></div>{% endif %}
       {% if data.captured %}<div><dt>Ghi nhận sau lượt chạy</dt><dd>{{ data.captured }}</dd></div>{% endif %}
       {% else %}
-      <div><dt>Phiên bản đang phục vụ · Project</dt><dd>{{ data.champion or '—' }}</dd></div>
+      <div><dt>Phiên bản đang phục vụ · Project</dt><dd>{{ data.champion or '-' }}</dd></div>
       {% endif %}
     </dl>
     {% if data.gate_checks %}
@@ -36,9 +38,9 @@
       {% set precision = "%.6f" if check.value is number and 0 < check.value|abs < 0.0001 else "%.4f" %}
       <div>
         <dt>{{ check.id }} · {{ titles.get(check.id, 'Điều kiện Gate') }}<br>
-          <strong>{{ (precision|format(check.value)).replace(".", ",") if check.value is number else "—" }}</strong> (cần {{ {">=":"≥","<=":"≤"}.get(check.comparison, check.comparison) }} {{ check.limit|string|replace(".", ",") }})
+          <strong>{{ (precision|format(check.value)).replace(".", ",") if check.value is number else "-" }}</strong> (cần {{ {">=":"≥","<=":"≤"}.get(check.comparison, check.comparison) }} {{ check.limit|string|replace(".", ",") }})
         </dt>
-        <dd>{{ 'Đạt' if check.pass else 'Không đạt' if check.pass is false else '—' }}</dd>
+        <dd>{{ 'Đạt' if check.pass else 'Không đạt' if check.pass is false else '-' }}</dd>
       </div>
     {% endfor %}</dl>
     {% endif %}
@@ -46,10 +48,10 @@
   <section class="surface">
     <h2>Cửa sổ và nhãn</h2>
     <dl>
-      <div><dt>Cửa sổ quan sát</dt><dd>{{ window.ordinal|default('—') }}</dd></div>
+      <div><dt>Cửa sổ quan sát</dt><dd>{{ window.ordinal|default('-') }}</dd></div>
       <div><dt>Hồ sơ trong cửa sổ</dt><dd>{{ window.sample_count|count_vi }}</dd></div>
-      <div><dt>Cửa sổ quyết định</dt><dd>{{ decision.window_ordinal|default(window.ordinal if replay else '—') }}</dd></div>
-      <div><dt>Quyết định của cửa sổ</dt><dd>{{ (decision.action or '—')|upper }}</dd></div>
+      <div><dt>Cửa sổ quyết định</dt><dd>{{ decision.window_ordinal|default(window.ordinal if replay else '-') }}</dd></div>
+      <div><dt>Quyết định của cửa sổ</dt><dd>{{ (decision.action or '-')|upper }}</dd></div>
       {% for key, count in labels.items() %}<div><dt>Nhãn {{ key|capitalize }} của quyết định</dt><dd>{{ count|count_vi }}</dd></div>{% endfor %}
       {% if not replay %}
       <div><dt>Nhãn yêu cầu · cả Project</dt><dd>{{ data.requested|count_vi }}</dd></div>
@@ -57,8 +59,13 @@
       {% endif %}
     </dl>
     {% if replay %}<p>Lượt này dùng nhãn mô phỏng để kiểm tra cách hệ thống xử lý suy giảm.</p>
-    {% else %}<a class="secondary" href="/giam-sat">Làm mới</a>
-      <button id="feedback">Đồng bộ nhãn đã có</button><p role="status"></p>
+    {% else %}
+      <div class="actions">
+        <a class="secondary" href="{{ url_for('monitor') }}">Làm mới</a>
+        <button id="feedback" type="button">Đồng bộ nhãn đã có</button>
+        <a class="secondary" href="{{ url_for('replay_page') }}">Phát lại CSV</a>
+      </div>
+      <p role="status" class="notice"></p>
     {% endif %}
   </section>
 </div>

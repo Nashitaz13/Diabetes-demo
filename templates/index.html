@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Theo dõi sau xuất viện{% endblock %}
 {% block content %}
+{% if not nav_connection.is_configured %}
+<p role="status" class="callout warn">Chưa thiết lập kết nối mô hình dự đoán. <a href="{{ url_for('settings_page') }}">Mở trang Cấu hình</a> trước khi gửi dự đoán.</p>
+{% endif %}
 {% if message and not errors %}<p role="alert" class="error notice">{{ message }}</p>{% endif %}
 <section id="cases" class="surface">
   {% set pending = cases|selectattr("pending")|list %}
   <div class="heading"><h2>{{ pending|length|count_vi }} hồ sơ chưa có kết quả</h2><a class="secondary" href="#record">Nhập hồ sơ</a></div>
   <div class="heading clock">
-    <p><strong>Hôm nay (mô phỏng): <time id="today" data-start="{{ today.strftime('%Y-%m-%dT%H:%M:%SZ') }}" data-clock="{{ clock }}" data-seconds="{{ config.FOLLOWUP_SECONDS }}">{{ today.strftime('%d/%m/%Y %H:%M') }}</time></strong> · {{ config.FOLLOWUP_SECONDS|count_vi }} giây tương ứng 30 ngày.</p>
+    <p><strong>Hôm nay (mô phỏng): <time id="today" data-start="{{ today.strftime('%Y-%m-%dT%H:%M:%SZ') }}" data-clock="{{ clock }}" data-seconds="{{ followup_seconds }}">{{ today.strftime('%d/%m/%Y %H:%M') }}</time></strong> · {{ followup_seconds|count_vi }} giây tương ứng 30 ngày.</p>
     <a href="{{ '/#cases' if by_score else '/?sort=score#cases' }}">{{ 'Ưu tiên ca đến hạn' if by_score else 'Xếp theo điểm nguy cơ' }}</a>
   </div>
   <p class="muted">Chỉ ghi “Không tái nhập viện” khi đủ 30 ngày. Cả hai nhãn đều chờ đủ hạn mới gửi.</p>
@@ -19,11 +22,11 @@
       {% set code = "HS-%04d"|format(c.id) %}
       <tr id="hs-{{ c.id }}" data-score="{{ c.probability if c.probability is not none else -1 }}" {% if c.due and not c.mature %}data-due="{{ c.due }}"{% endif %}>
         <td><details><summary>{{ code }}</summary>Mã dự đoán<br><code>{{ c.prediction_id }}</code></details></td>
-        <td data-title="Xuất viện">{{ c.discharge_date or '—' }}</td>
-        <td data-title="Hạn theo dõi">{{ c.deadline or '—' }}{% if c.due_time %} {{ c.due_time }}{% endif %}
+        <td data-title="Xuất viện">{{ c.discharge_date or '-' }}</td>
+        <td data-title="Hạn theo dõi">{{ c.deadline or '-' }}{% if c.due_time %} {{ c.due_time }}{% endif %}
           {% if c.pending and c.due %}<strong class="due" {% if not c.mature %}hidden{% endif %}>Đến hạn</strong>{% endif %}
         </td>
-        <td data-title="Điểm nguy cơ"><b>{{ c.probability|percent_vi if c.probability is not none else '—' }}</b>
+        <td data-title="Điểm nguy cơ"><b>{{ c.probability|percent_vi if c.probability is not none else '-' }}</b>
           {% if c.threshold is not none and c.probability is not none %}
           <small>{{ 'Đạt' if c.probability >= c.threshold else 'Dưới' }} ngưỡng {{ c.threshold|percent_vi }}</small>
           {% endif %}
@@ -52,47 +55,47 @@
             {% if not c.pending %}</details>{% endif %}
           {% endif %}
         </td>
-        <td data-title="Gửi nhãn">{% if c.unreachable %}Không gửi{% elif c.expired %}Yêu cầu đã hết hạn<small>Giữ tại ứng dụng</small>{% elif c.sent %}Đã gửi{% elif not c.due %}—
+        <td data-title="Gửi nhãn">{% if c.unreachable %}Không gửi{% elif c.expired %}Yêu cầu đã hết hạn<small>Giữ tại ứng dụng</small>{% elif c.sent %}Đã gửi{% elif not c.due %}-
           {% else %}<span data-ready="{{ 'Chờ kết quả' if c.pending else 'Chờ nền tảng yêu cầu' }}">{{ 'Chưa đủ hạn' if not c.mature else 'Chờ kết quả' if c.pending else 'Chờ nền tảng yêu cầu' }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  {% else %}<p class="muted">Nhập hồ sơ đầu tiên để bắt đầu theo dõi.</p>{% endif %}
+  {% else %}<p class="muted">Nhập hồ sơ đầu tiên để bắt đầu theo dõi hoặc dùng trang <a href="{{ url_for('replay_page') }}">Phát lại dữ liệu</a>.</p>{% endif %}
 </section>
-    <section id="record" class="surface">
-      <div class="heading"><h2>Hồ sơ đợt điều trị khi xuất viện</h2><a class="secondary" href="/?sample=1#record">Điền mẫu</a></div>
+<section id="record" class="surface">
+  <div class="heading"><h2>Hồ sơ đợt điều trị khi xuất viện</h2><a class="secondary" href="/?sample=1#record">Điền mẫu</a></div>
 
-      {% if errors %}<p role="alert" class="error notice">{{ message }}</p>{% endif %}
-      <form method="post" action="{{ url_for('predict') }}" novalidate>
-        <fieldset><legend>Thông tin và kết quả xét nghiệm</legend>
-          <div class="fields">
-          {% for name, (label, options) in categories.items() %}
-            <label for="{{ name }}">{{ label }}
-              <select id="{{ name }}" name="{{ name }}" required {% if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
-                <option value="">Chọn</option>
-                {% if values.get(name) and values.get(name) not in options %}<option selected value="{{ values[name] }}">{{ values[name] }}</option>{% endif %}
-                {% for option in options %}<option {% if values.get(name) == option %}selected{% endif %} value="{{ option }}">{{ option_label(name, option) }}</option>{% endfor %}
-              </select>
-              {% if name in errors %}<span class="error" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
-            </label>
-          {% endfor %}
-          <label for="diag_1">{{ diagnosis }}
-            <input id="diag_1" name="diag_1" placeholder="250.02" value="{{ values.get('diag_1','') }}" required {% if 'diag_1' in errors %}aria-invalid="true" aria-describedby="diag_1-error"{% endif %}>
-            {% if 'diag_1' in errors %}<span class="error" id="diag_1-error">{{ errors.diag_1 }}</span>{% endif %}
-          </label></div>
-        </fieldset>
-        <fieldset><legend>Điều trị và tiền sử sử dụng dịch vụ</legend>
-          <div class="fields">
-          {% for name, (label, low, high) in numbers.items() %}
-            <label for="{{ name }}">{{ label }}
-              <input id="{{ name }}" type="text" inputmode="numeric" name="{{ name }}" value="{{ values.get(name,'') }}" required placeholder="{{ low }}–{{ high }}" {% if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
-              {% if name in errors %}<span class="error" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
-            </label>
-          {% endfor %}</div>
-        </fieldset>
-        <button type="submit">Kiểm tra và dự đoán</button>
-      </form>
-    </section>
+  {% if errors %}<p role="alert" class="error notice">{{ message }}</p>{% endif %}
+  <form method="post" action="{{ url_for('predict') }}" novalidate>
+    <fieldset><legend>Thông tin và kết quả xét nghiệm</legend>
+      <div class="fields">
+      {% for name, (label, options) in categories.items() %}
+        <label for="{{ name }}">{{ label }}
+          <select id="{{ name }}" name="{{ name }}" required {% if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+            <option value="">Chọn</option>
+            {% if values.get(name) and values.get(name) not in options %}<option selected value="{{ values[name] }}">{{ values[name] }}</option>{% endif %}
+            {% for option in options %}<option {% if values.get(name) == option %}selected{% endif %} value="{{ option }}">{{ option_label(name, option) }}</option>{% endfor %}
+          </select>
+          {% if name in errors %}<span class="error" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
+        </label>
+      {% endfor %}
+      <label for="diag_1">{{ diagnosis }}
+        <input id="diag_1" name="diag_1" placeholder="250.02" value="{{ values.get('diag_1','') }}" required {% if 'diag_1' in errors %}aria-invalid="true" aria-describedby="diag_1-error"{% endif %}>
+        {% if 'diag_1' in errors %}<span class="error" id="diag_1-error">{{ errors.diag_1 }}</span>{% endif %}
+      </label></div>
+    </fieldset>
+    <fieldset><legend>Điều trị và tiền sử sử dụng dịch vụ</legend>
+      <div class="fields">
+      {% for name, (label, low, high) in numbers.items() %}
+        <label for="{{ name }}">{{ label }}
+          <input id="{{ name }}" type="text" inputmode="numeric" name="{{ name }}" value="{{ values.get(name,'') }}" required placeholder="{{ low }}–{{ high }}" {% if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+          {% if name in errors %}<span class="error" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
+        </label>
+      {% endfor %}</div>
+    </fieldset>
+    <button type="submit">Kiểm tra và dự đoán</button>
+  </form>
+</section>
 {% endblock %}

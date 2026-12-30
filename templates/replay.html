@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Phát lại dữ liệu{% endblock %}
+{% block content %}
+{% if not nav_connection.is_configured %}
+<p role="status" class="callout warn">Chưa thiết lập kết nối mô hình dự đoán. <a href="{{ url_for('settings_page') }}">Mở trang Cấu hình</a> trước khi chạy lô phát lại.</p>
+{% endif %}
+
+<div class="workspace">
+  <section class="surface">
+    <h2>Tải lên CSV &amp; Tham số lô phát lại</h2>
+
+    <form id="replay-form" enctype="multipart/form-data" novalidate>
+      <fieldset>
+        <legend>Nguồn dữ liệu CSV</legend>
+        <label for="csv_file">Tệp dữ liệu UCI (.csv)
+          <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv">
+        </label>
+        {% if settings.has_saved_csv %}
+        <p class="muted" id="saved-csv-note">Tệp đã lưu sẵn: <strong>{{ settings.last_csv_name }}</strong> (có thể để trống ô chọn tệp để dùng lại ngay).</p>
+        {% else %}
+        <p class="muted" id="saved-csv-note">Chưa có tệp CSV lưu sẵn. Hãy tải tệp CSV lên từ máy của bạn.</p>
+        {% endif %}
+      </fieldset>
+
+      <fieldset>
+        <legend>Cấu hình lượt gửi</legend>
+        <div class="fields fields-two">
+          <label for="count">Số hồ sơ gửi (1–20.000)
+            <input id="count" name="count" type="number" min="1" max="20000" value="500" required>
+          </label>
+          <label for="delay">Độ trễ nhãn đến hạn (giây)
+            <input id="delay" name="delay" type="number" min="0" max="86400" value="60" required>
+          </label>
+          <label for="workers">Số luồng song song (1–8)
+            <input id="workers" name="workers" type="number" min="1" max="8" value="4" required>
+          </label>
+          <label for="seed">Seed chia phân vùng
+            <input id="seed" name="seed" type="number" value="445" required>
+          </label>
+          <label for="align">Căn lề cửa sổ UTC (giây, 0 = gửi ngay)
+            <input id="align" name="align" type="number" min="0" max="86400" value="0" required>
+          </label>
+          <label for="align_offset">Độ lệch căn lề (giây)
+            <input id="align_offset" name="align_offset" type="number" min="0" max="86400" value="0" required>
+          </label>
+        </div>
+        <div class="checkbox-stack">
+          <label class="checkbox-inline">
+            <input id="drill" name="drill" type="checkbox" value="1">
+            <span>
+              <strong>Mô phỏng suy giảm khái niệm (<code>--drill</code>)</strong>
+              <small class="checkbox-hint">Đổi nhãn nhóm <code>had_inpatient_days = 0</code> &amp; <code>num_medications ≥ 16</code> thành tái nhập viện.</small>
+            </span>
+          </label>
+          <label class="checkbox-inline">
+            <input id="auto_feedback" name="auto_feedback" type="checkbox" value="1">
+            <span>Tự động chờ nhãn đến hạn và đồng bộ lên Inbox sau khi gửi xong</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="replay-start" type="submit" {% if job.running %}disabled{% endif %}>Bắt đầu phát lại</button>
+        <button id="replay-stop" type="button" class="secondary" {% if not job.running %}disabled{% endif %}>Dừng lô đang chạy</button>
+      </div>
+      <p id="replay-error" role="alert" class="error notice" hidden></p>
+    </form>
+  </section>
+
+  <section class="surface">
+    <div class="heading">
+      <h2>Tiến độ trực tiếp</h2>
+      <span id="replay-badge" class="state-badge state-{{ job.state }}">{{ job.state }}</span>
+    </div>
+    <p id="replay-note" class="muted">{{ job.status_note or 'Chưa có lô phát lại nào trong phiên này.' }}</p>
+    <progress id="replay-progress" value="{{ job.sent }}" max="{{ job.total or 1 }}"></progress>
+    <dl>
+      <div><dt>Tệp dữ liệu</dt><dd id="replay-csv">{{ job.csv_name or '-' }}</dd></div>
+      <div><dt>Tiến độ gửi</dt><dd id="replay-counts">{{ job.sent }} / {{ job.total }}</dd></div>
+      <div><dt>Lỗi khi gửi</dt><dd id="replay-failed">{{ job.failed }}</dd></div>
+      <div><dt>Chế độ</dt><dd id="replay-mode">{% if job.job_id %}{{ 'Mô phỏng suy giảm (Drill)' if job.drill else 'Dữ liệu chuẩn (UCI)' }}{% else %}-{% endif %}</dd></div>
+      <div><dt>Đồng bộ nhãn tự động</dt><dd id="replay-feedback-summary">{% if job.feedback_report %}Nhận {{ job.feedback_report.accepted }}, trùng {{ job.feedback_report.duplicate }}, quá hạn {{ job.feedback_report.late }}{% else %}-{% endif %}</dd></div>
+    </dl>
+
+    <div class="actions">
+      <button id="feedback" type="button" class="secondary">Đồng bộ nhãn đã có ngay</button>
+      <a class="secondary" href="{{ url_for('monitor') }}">Xem giám sát CT</a>
+    </div>
+    <p role="status" class="notice"></p>
+
+    <h3 class="log-heading">Nhật ký gần nhất (tối đa 50 dòng)</h3>
+    <pre id="replay-logs" class="log-box">{% if job.logs %}{% for item in job.logs %}{{ item }}
+{% endfor %}{% else %}Chưa có sự kiện nào.{% endif %}</pre>
+  </section>
+</div>
+{% endblock %}

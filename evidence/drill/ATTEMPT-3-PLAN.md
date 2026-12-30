@@ -1,4 +1,4 @@
-# Lượt 3 — image packager và episode riêng
+# Lượt 3 - image packager và episode riêng
 
 Lượt 2 chốt 3.000 ca, xác nhận suy giảm, nhận nhãn Train/Gate và huấn luyện xong. Build dừng vì image packager cũ thiếu `write_pytorch_cpu_requirements`, một hàm có trong mã nguồn hiện tại. Kiểm tra hàm trong image mới build từ cùng checkout và lưu image trước để hoàn lại tag sau ca chạy. Repo được giữ nguyên.
 

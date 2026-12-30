@@ -1,20 +1,28 @@
 from datetime import datetime, timedelta, timezone
+import io
+import sqlite3
+import time
 
 import pandas as pd
 import pytest
 
 from app import create_app, database, now, score_features, submit_feedback
-from features import SAMPLE, InvalidRecord, transform, upstream
+from features import SAMPLE, InvalidRecord, transform
+from preprocessing import FEATURE_ORDER, preprocess_uci_diabetes_data
 
 
-def test_matches_upstream_twenty_features():
+def test_standalone_preprocessing_produces_twenty_features():
     raw = SAMPLE | {key: int(value) for key, value in SAMPLE.items() if value.isdecimal()}
     raw.update(readmitted="<30", patient_nbr=42)
-    reference = upstream().preprocess_uci_diabetes_data(pd.DataFrame([raw]))
-    columns = upstream().FEATURE_ORDER
-    assert len(columns) == 20
-    assert transform(SAMPLE) == reference[columns].iloc[0].to_dict()
-    assert transform(SAMPLE)["primary_diagnosis"] == "Diabetes"
+    reference = preprocess_uci_diabetes_data(pd.DataFrame([raw]))
+    assert len(FEATURE_ORDER) == 20
+    features = transform(SAMPLE)
+    assert features == reference[FEATURE_ORDER].iloc[0].to_dict()
+    assert features["primary_diagnosis"] == "Diabetes"
+    assert features["age"] == "Over 60 years"
+    assert features["admission_source_id"] == "Emergency"
+    assert features["medicare"] == 1 and features["medicaid"] == 0
+    assert features["had_inpatient_days"] == 0
 
 
 @pytest.mark.parametrize(("field", "value"), [
@@ -139,14 +147,14 @@ def test_progress_uses_completed_steps_when_gate_rejects(monkeypatch, tmp_path):
     monkeypatch.setattr(platform, "ct", lambda path, params=None: rows[path])
     assert platform.status()["progress"] == ["verify", "trigger", "train", "gate"]
     app = create_app({"DATABASE": tmp_path / "live.db", "PLATFORM": lambda: platform})
-    html = app.test_client().get("/giam-sat").text
+    html = app.test_client().get("/monitor").text
     assert "Huấn luyện</dt><dd>Hoàn thành" in html
     assert "Gate</dt><dd>Từ chối" in html
     assert "Thất bại" not in html and "old" in html
     rows["maintenance-runs/r"]["gate"].update(metric="balanced_accuracy", checks=[
         {"id": "C1", "value": 0.002, "comparison": ">=", "limit": 0.01, "pass": False},
     ])
-    html = app.test_client().get("/giam-sat").text
+    html = app.test_client().get("/monitor").text
     assert "Mức tăng BA trên nhãn mới" in html and "Mức tăng AP" not in html
 
 
@@ -161,7 +169,7 @@ def test_existing_sqlite_cases_still_render(tmp_path):
         db.execute("INSERT INTO cases VALUES (1, 'existing', 'old', '1', 0.1, '2026-12-26', NULL, NULL)")
     app = create_app({"DATABASE": db_file})
     html = app.test_client().get("/").text
-    assert "existing" in html and 'data-title="Xuất viện">—' in html
+    assert "existing" in html and 'data-title="Xuất viện">-' in html
     with database(app) as db, db:
         db.execute("UPDATE cases SET discharge = '2026-12-26'")
     html = app.test_client().get("/").text
@@ -202,7 +210,7 @@ def test_unreachable_never_uploaded(manual):
 
 def test_evidence_separates_gate_from_training(tmp_path):
     app = create_app({"DATABASE": tmp_path / "offline.db", "PLATFORM": lambda: pytest.fail()})
-    html = app.test_client().get("/giam-sat?replay=1").text
+    html = app.test_client().get("/monitor?replay=1").text
     assert "Phát lại bằng chứng lượt chạy 26/12/2026" in html
     assert "Huấn luyện</dt><dd>Hoàn thành" in html
     assert "Gate</dt><dd>Từ chối" in html
@@ -306,10 +314,10 @@ def test_replay_time_and_live_failure(tmp_path):
         raise PlatformError("Không kết nối được với API nền tảng cục bộ.")
 
     web = create_app({"DATABASE": tmp_path / "offline.db", "PLATFORM": offline}).test_client()
-    html = web.get("/giam-sat?replay=1").text
+    html = web.get("/monitor?replay=1").text
     assert "Phiên bản phục vụ lúc nghiệm thu" in html and "Phiên bản đang phục vụ" not in html
     assert "34c7e329" in html and "26/12/2026 10:22:20 UTC" in html
-    assert "Không thể xem trực tiếp" in web.get("/giam-sat").text
+    assert "Không thể xem trực tiếp" in web.get("/monitor").text
 
 
 def test_expired_reserved_item_stays_local(manual, monkeypatch):
@@ -335,3 +343,260 @@ def test_owner_feedback_uses_specific_request_and_item(monkeypatch):
     assert method == "POST" and path.endswith("/label-requests/target/feedback/")
     assert body["payload"] == {"item_id": "item", "label": "0"}
     assert body["headers"]["Idempotency-Key"] == "item"
+
+
+def test_secret_box_encrypts_decrypts_and_rejects_tampering(tmp_path):
+    from secret_box import PREFIX, decrypt_secret, encrypt_secret, load_or_create_key
+
+    key = load_or_create_key(tmp_path / "demo.sqlite3")
+    token = encrypt_secret(key, "SuperSecret#2026!")
+    assert token.startswith(PREFIX)
+    assert "SuperSecret" not in token
+    assert decrypt_secret(key, token) == "SuperSecret#2026!"
+    tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
+    assert decrypt_secret(key, tampered) == ""
+
+
+def test_validate_origin_allows_local_and_https_production():
+    from platform_api import PlatformError, validate_origin
+
+    assert validate_origin("http://127.0.0.1:8000/") == "http://127.0.0.1:8000"
+    assert validate_origin("https://api.mllife.example.com") == "https://api.mllife.example.com"
+    for bad in ("ftp://example.com", "http://user:pass@localhost:8000", "https://api.example.com/v1", "not-a-url"):
+        with pytest.raises(PlatformError):
+            validate_origin(bad)
+
+
+def test_parse_endpoint_url_valid_and_invalid():
+    from settings_store import parse_endpoint_url
+
+    pid = "11111111-1111-4111-8111-111111111111"
+    origin, parsed_id = parse_endpoint_url(f"https://gw.example.com/projects/{pid}/champion/predict/")
+    assert origin == "https://gw.example.com"
+    assert parsed_id == pid
+    origin2, parsed_id2 = parse_endpoint_url(f"http://127.0.0.1:5001/projects/{pid}/champion/predict")
+    assert origin2 == "http://127.0.0.1:5001"
+    assert parsed_id2 == pid
+    for bad in (
+        "ftp://gw.example.com/projects/" + pid + "/champion/predict",
+        "https://gw.example.com/wrong/path",
+        "https://gw.example.com/projects/not-a-uuid/champion/predict",
+        "https://user:pass@gw.example.com/projects/" + pid + "/champion/predict",
+        "https://gw.example.com/projects/" + pid + "/champion/predict?x=1",
+    ):
+        with pytest.raises(ValueError):
+            parse_endpoint_url(bad)
+
+
+def test_dotenv_loader_populates_missing_vars_without_overriding(tmp_path, monkeypatch):
+    from settings_store import load_dotenv_file
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# comment\nDEMO_TEST_KEY_A=from_file\nDEMO_TEST_KEY_B='quoted_val'\nDEMO_TEST_KEY_C=from_file\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("DEMO_TEST_KEY_A", raising=False)
+    monkeypatch.delenv("DEMO_TEST_KEY_B", raising=False)
+    monkeypatch.setenv("DEMO_TEST_KEY_C", "from_shell")
+    load_dotenv_file(env_file)
+    import os
+
+    assert os.environ["DEMO_TEST_KEY_A"] == "from_file"
+    assert os.environ["DEMO_TEST_KEY_B"] == "quoted_val"
+    assert os.environ["DEMO_TEST_KEY_C"] == "from_shell"
+
+
+def test_settings_web_form_stores_endpoint_and_encrypts_api_key_only(tmp_path, monkeypatch):
+    from secret_box import PREFIX
+    from settings_store import load_settings
+
+    monkeypatch.setenv("MLOPS_CONTROL_URL", "https://internal-cp.example.com")
+    monkeypatch.setenv("MLOPS_OWNER_EMAIL", "hidden-owner@example.com")
+    monkeypatch.setenv("MLOPS_OWNER_PASSWORD", "HiddenOwnerPass!")
+
+    db_path = tmp_path / "settings.sqlite3"
+    app = create_app({"DATABASE": db_path})
+    web = app.test_client()
+    project_id = "11111111-1111-4111-8111-111111111111"
+    endpoint = f"https://gateway.example.com/projects/{project_id}/champion/predict"
+
+    resp = web.post("/settings", data={
+        "endpoint_url": endpoint,
+        "api_key": "sk-secret-key-999",
+        "followup_seconds": "90",
+    }, follow_redirects=True)
+    assert resp.status_code == 200
+    assert "Đã lưu cấu hình" in resp.text
+    # Secrets and backend infrastructure URLs/credentials must never be rendered in HTML.
+    assert "sk-secret-key-999" not in resp.text
+    assert "internal-cp.example.com" not in resp.text
+    assert "hidden-owner@example.com" not in resp.text
+    assert "HiddenOwnerPass!" not in resp.text
+
+    with sqlite3.connect(db_path) as db:
+        raw_map = dict(db.execute("SELECT key, value FROM app_settings"))
+    assert raw_map["api_key"].startswith(PREFIX)
+    assert "sk-secret-key-999" not in raw_map["api_key"]
+    assert "owner_password" not in raw_map
+    assert "control_url" not in raw_map
+
+    loaded = load_settings(db_path)
+    assert loaded.endpoint_url == endpoint
+    assert loaded.gateway_url == "https://gateway.example.com"
+    assert loaded.project_id == project_id
+    assert loaded.api_key == "sk-secret-key-999"
+    assert loaded.control_url == "https://internal-cp.example.com"
+    assert loaded.owner_email == "hidden-owner@example.com"
+    assert loaded.owner_password == "HiddenOwnerPass!"
+    assert loaded.followup_seconds == 90
+
+    # Re-saving with blank API key preserves it; clear_api_key wipes it.
+    assert web.post("/settings", data={"endpoint_url": endpoint, "api_key": "", "followup_seconds": "60"}).status_code == 303
+    assert load_settings(db_path).api_key == "sk-secret-key-999"
+    assert web.post("/settings", data={"endpoint_url": endpoint, "api_key": "", "clear_api_key": "1", "followup_seconds": "60"}).status_code == 303
+    assert load_settings(db_path).api_key == ""
+
+
+def test_cases_are_isolated_by_selected_project(tmp_path):
+    class CounterPlatform(FakePlatform):
+        def __init__(self):
+            super().__init__()
+            self.n = 0
+
+        def predict(self, features):
+            self.n += 1
+            return {
+                "prediction_id": f"pred-{self.n}",
+                "model_version_id": "v1",
+                "prediction": "Readmission within 30 Days",
+                "positive_class_probability": 0.25,
+                "decision_threshold": 0.11,
+            }
+
+    client = CounterPlatform()
+    db_path = tmp_path / "multi.sqlite3"
+    app = create_app({"DATABASE": db_path, "PLATFORM": lambda: client})
+    web = app.test_client()
+
+    proj_a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    proj_b = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+    assert web.post("/settings", data={"endpoint_url": f"http://127.0.0.1:5001/projects/{proj_a}/champion/predict", "followup_seconds": "60"}).status_code == 303
+    assert web.post("/predict", data=SAMPLE).status_code == 303
+    assert "pred-1" in web.get("/").text
+
+    assert web.post("/settings", data={"endpoint_url": f"http://127.0.0.1:5001/projects/{proj_b}/champion/predict", "followup_seconds": "60"}).status_code == 303
+    html_b = web.get("/").text
+    assert "pred-1" not in html_b
+    assert web.post("/predict", data=SAMPLE).status_code == 303
+    assert "pred-2" in web.get("/").text
+
+    assert web.post("/settings", data={"endpoint_url": f"http://127.0.0.1:5001/projects/{proj_a}/champion/predict", "followup_seconds": "60"}).status_code == 303
+    html_a = web.get("/").text
+    assert "pred-1" in html_a and "pred-2" not in html_a
+
+
+def test_settings_test_connection_endpoint(tmp_path):
+    class StubPlatform:
+        def test_connection(self):
+            return {"ok": True, "checks": {"endpoint": {"ok": True, "status": "ok", "message": "OK"}}}
+
+    app = create_app({"DATABASE": tmp_path / "api.sqlite3", "PLATFORM": StubPlatform})
+    web = app.test_client()
+    pid = "11111111-1111-4111-8111-111111111111"
+    r_test = web.post("/api/settings/test", json={"endpoint_url": f"http://127.0.0.1:5001/projects/{pid}/champion/predict"})
+    assert r_test.status_code == 200 and r_test.json["ok"] is True
+
+    r_bad = web.post("/api/settings/test", json={"endpoint_url": "http://127.0.0.1:5001/bad-path"})
+    assert r_bad.status_code == 422 and r_bad.json["ok"] is False
+
+
+def _build_minimal_uci_csv(num_patients: int = 24) -> bytes:
+    rows = []
+    for i in range(num_patients):
+        row = dict(SAMPLE)
+        row["patient_nbr"] = str(1000 + i)
+        row["readmitted"] = "<30" if i % 2 == 0 else "NO"
+        row["num_medications"] = "18" if i % 3 == 0 else "10"
+        rows.append(row)
+    return pd.DataFrame(rows).to_csv(index=False).encode("utf-8")
+
+
+def test_web_csv_upload_and_batch_replay_executes_and_saves_cases(tmp_path):
+    class ReplayStubPlatform(FakePlatform):
+        def __init__(self):
+            super().__init__()
+            self.key = "k"
+            self.n = 0
+
+        def predict(self, features):
+            self.n += 1
+            return {
+                "prediction_id": f"replay-pred-{self.n}",
+                "model_version_id": "v1-abcdef01",
+                "prediction": "Readmission within 30 Days",
+                "positive_class_probability": 0.33,
+                "decision_threshold": 0.11,
+            }
+
+    client = ReplayStubPlatform()
+    app = create_app({"DATABASE": tmp_path / "replay.sqlite3", "PLATFORM": lambda: client})
+    web = app.test_client()
+
+    # Non-CSV upload rejected
+    bad = web.post("/api/replay/start", data={"csv_file": (io.BytesIO(b"hello"), "notes.txt"), "count": "2"}, content_type="multipart/form-data")
+    assert bad.status_code == 422
+
+    # Regular form POST > 32 KiB still blocked with 413
+    oversized = web.post("/predict", data={"diag_1": "2" * (40 * 1024)})
+    assert oversized.status_code == 413
+
+    # Valid UCI CSV upload starts background replay and finishes
+    csv_bytes = _build_minimal_uci_csv(36)
+    start_resp = web.post(
+        "/api/replay/start",
+        data={
+            "csv_file": (io.BytesIO(csv_bytes), "diabetic_data.csv"),
+            "count": "4",
+            "delay": "0",
+            "workers": "2",
+            "seed": "445",
+            "align": "0",
+            "align_offset": "0",
+            "drill": "1",
+        },
+        content_type="multipart/form-data",
+    )
+    assert start_resp.status_code == 202
+
+    deadline = time.monotonic() + 10
+    status_data = {}
+    while time.monotonic() < deadline:
+        status_data = web.get("/api/replay/status").json
+        if not status_data["running"]:
+            break
+        time.sleep(0.05)
+
+    assert status_data["state"] == "completed"
+    assert status_data["sent"] == 4
+    assert status_data["failed"] == 0
+    assert status_data["csv_name"] == "diabetic_data.csv"
+    with database(app) as db:
+        assert db.execute("SELECT COUNT(*) FROM cases").fetchone()[0] == 4
+
+    # Re-running without re-uploading reuses the saved CSV
+    assert "diabetic_data.csv" in web.get("/replay").text
+    reuse_resp = web.post(
+        "/api/replay/start",
+        data={"count": "2", "delay": "0", "workers": "1", "seed": "445", "align": "0", "align_offset": "0"},
+        content_type="multipart/form-data",
+    )
+    assert reuse_resp.status_code == 202
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        status_data = web.get("/api/replay/status").json
+        if not status_data["running"]:
+            break
+        time.sleep(0.05)
+    assert status_data["state"] == "completed" and status_data["sent"] == 2

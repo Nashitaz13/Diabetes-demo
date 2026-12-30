@@ -1,12 +1,9 @@
-"""Validate public UCI fields and call the project's preprocessing function."""
-import importlib.util
-import os
+"""Validate public UCI fields and transform them into the 20 model features."""
 import re
-import sys
-from functools import cache
-from pathlib import Path
 
 import pandas as pd
+
+from preprocessing import FEATURE_ORDER, preprocess_uci_diabetes_data
 
 NUMBERS = {
     "time_in_hospital": ("Số ngày nằm viện", 1, 14),
@@ -92,25 +89,6 @@ class InvalidRecord(ValueError):
         self.errors = errors
 
 
-@cache
-def upstream():
-    parent = Path(__file__).resolve().parents[1]
-    repos = [os.getenv("MLOPS_REPO")] if os.getenv("MLOPS_REPO") else [parent / "MLOps-paas-system", parent / "MLOps-nids-system"]
-    scripts = [Path(repo) / "models/diabetes-logreg/scripts/prepare_diabetes_data.py" for repo in repos]
-    script = next((path for path in scripts if path.is_file()), None)
-    if script is None:
-        raise RuntimeError("Đặt MLOPS_REPO tới thư mục mã nguồn MLOps.")
-    spec = importlib.util.spec_from_file_location("diabetes_prepare", script)
-    module = importlib.util.module_from_spec(spec)
-    previous = sys.dont_write_bytecode
-    sys.dont_write_bytecode = True
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.dont_write_bytecode = previous
-    return module
-
-
 def transform(record):
     clean, errors = {}, {}
     for key, (_, low, high) in NUMBERS.items():
@@ -138,7 +116,7 @@ def transform(record):
         raise InvalidRecord(errors)
     clean["diag_1"] = diagnosis
     # The dataset helper also derives a label. The placeholder never leaves this call.
-    result = upstream().preprocess_uci_diabetes_data(
+    result = preprocess_uci_diabetes_data(
         pd.DataFrame([{**clean, "patient_nbr": 0, "readmitted": "NO"}])
     )
-    return result.loc[:, upstream().FEATURE_ORDER].iloc[0].to_dict()
+    return result.loc[:, FEATURE_ORDER].iloc[0].to_dict()

@@ -1,4 +1,4 @@
-# Phép thử chức năng CT Live — kế hoạch trước khi phát lô
+# Phép thử chức năng CT Live - kế hoạch trước khi phát lô
 
 Mục đích là kiểm tra chuỗi vận hành thêm một lần, tách khỏi ba lượt diễn tập. Dùng lại 3.000 hồ sơ, nguồn snapshot, recipe Diabetes profile small, chia pool 60/20/20, cửa sổ 300 giây và độ trễ outcome 60 giây. Quy tắc gán outcome vẫn là 1 cho ca không có lượt nội trú trước đó và có ít nhất 16 loại thuốc. Các ca khác giữ nhãn gốc. Giữ nguyên delta_harm 0,06, delta_keep 0,02, tau_disagree 0,05 và cả bốn điều kiện Gate. Chỉ đổi hai cỡ mẫu của Verify từ 96 + 128 sang **219 + 293**, gần cùng tỷ lệ, tổng 512.
 

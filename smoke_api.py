@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from app import create_app, database, now
 from features import SAMPLE, transform
 from platform_api import Platform, PlatformError
+from settings_store import load_settings
 
 
 def check(ok, message):
@@ -123,10 +124,13 @@ def run(client, batch, folder):
 
 
 if __name__ == "__main__":
+    import os
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", type=Path, required=True)
     parser.add_argument("--live-demo", action="store_true", required=True)
     args = parser.parse_args()
     check(args.batch.is_file(), "Thiếu SQLite của lô riêng.")
+    db_path = Path(os.getenv("DEMO_DB") or Path(__file__).with_name("demo.sqlite3"))
     with TemporaryDirectory() as folder:
-        run(Platform(), args.batch, Path(folder))
+        run(Platform(load_settings(db_path)), args.batch, Path(folder))

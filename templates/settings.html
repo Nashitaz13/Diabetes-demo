@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Cấu hình mô hình{% endblock %}
+{% block content %}
+{% if message %}
+<p role="{{ 'alert' if notice_kind == 'error' else 'status' }}" class="callout {{ notice_kind or 'info' }}">{{ message }}</p>
+{% endif %}
+
+<section class="surface">
+  <div class="heading">
+    <h2>Kết nối mô hình &amp; Mô phỏng</h2>
+  </div>
+
+  <form id="settings-form" method="post" action="{{ url_for('save_settings_page') }}" novalidate>
+    <fieldset>
+      <legend>1. Kết nối mô hình</legend>
+      <div class="fields fields-two">
+        <div class="span-full">
+          <label for="endpoint_url">Model Endpoint URL
+            <input id="endpoint_url" name="endpoint_url" type="url" value="{{ settings.endpoint_url }}" placeholder="http://127.0.0.1:5001/projects/<project_id>/champion/predict" {% if 'endpoint_url' in errors %}aria-invalid="true"{% endif %}>
+            {% if 'endpoint_url' in errors %}<span class="error">{{ errors.endpoint_url }}</span>{% endif %}
+          </label>
+        </div>
+        <div class="span-full">
+          <label for="api_key">API Key (tùy chọn)
+            <input id="api_key" name="api_key" type="password" value="" autocomplete="off" placeholder="{{ '•••••••• (đã lưu - để trống để giữ nguyên)' if settings.has_api_key else 'Nhập API Key nếu dịch vụ yêu cầu xác thực' }}">
+          </label>
+          {% if settings.has_api_key %}
+          <label class="checkbox-inline"><input type="checkbox" name="clear_api_key" value="1"> Xóa API Key đã lưu</label>
+          {% endif %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Mô phỏng thời gian theo dõi</legend>
+      <div class="fields fields-two">
+        <label for="followup_seconds">Số giây tương ứng 30 ngày mô phỏng
+          <input id="followup_seconds" name="followup_seconds" type="number" min="1" max="86400" value="{{ settings.followup_seconds }}" required {% if 'followup_seconds' in errors %}aria-invalid="true"{% endif %}>
+          {% if 'followup_seconds' in errors %}<span class="error">{{ errors.followup_seconds }}</span>{% endif %}
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="actions actions-end">
+      <button id="test-connection" type="button" class="secondary">Kiểm tra kết nối</button>
+      <button type="submit">Lưu cấu hình</button>
+    </div>
+  </form>
+
+  <div id="connection-results" class="check-panel" hidden>
+    <h3>Kết quả kiểm tra kết nối</h3>
+    <dl id="connection-checks"></dl>
+  </div>
+</section>
+{% endblock %}

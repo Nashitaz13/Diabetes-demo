@@ -9,14 +9,27 @@
 </head>
 <body>
 <header><div class="shell mast">
-  <a href="/">Theo dõi tái nhập viện</a>
-  <nav aria-label="Điều hướng"><a href="/#cases">Danh sách theo dõi</a><a href="/#record">Nhập hồ sơ</a><a href="/giam-sat">Giám sát mô hình</a></nav>
+  <a href="{{ url_for('index') }}">Theo dõi tái nhập viện</a>
+  <nav aria-label="Điều hướng">
+    <a href="{{ url_for('index') }}" {% if active_endpoint == 'index' %}aria-current="page"{% endif %}>Danh sách theo dõi</a>
+    <a href="{{ url_for('monitor') }}" {% if active_endpoint == 'monitor' %}aria-current="page"{% endif %}>Giám sát mô hình</a>
+    <a href="{{ url_for('replay_page') }}" {% if active_endpoint == 'replay_page' %}aria-current="page"{% endif %}>Phát lại dữ liệu</a>
+    <a href="{{ url_for('settings_page') }}" {% if active_endpoint in ('settings_page', 'save_settings_page') %}aria-current="page"{% endif %}>Cấu hình</a>
+  </nav>
+  <a class="conn-pill {% if nav_connection.is_configured %}ok{% else %}warn{% endif %}" href="{{ url_for('settings_page') }}" title="Mở trang cấu hình kết nối">
+    {% if nav_connection.project_label %}
+      {{ nav_connection.project_label }}
+    {% elif nav_connection.is_configured %}
+      Đã kết nối
+    {% else %}
+      Chưa cấu hình
+    {% endif %}
+  </a>
 </div></header>
 <main class="shell">
   {% block banner %}{% endblock %}
   <div class="intro">
     <h1>{% block title %}{% endblock %}</h1>
-    <p>Demo kỹ thuật bằng dữ liệu ẩn danh, không dùng để ra quyết định lâm sàng.</p>
   </div>
   {% block content %}{% endblock %}
 </main>

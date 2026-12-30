@@ -1,4 +1,4 @@
-# Lượt 2 — đổi thời điểm gửi
+# Lượt 2 - đổi thời điểm gửi
 
 Lượt 1 chốt bằng chứng rỗng trong policy 2. API cho thấy hai cửa sổ policy 1 đã chốt 2.496 + 504 ca khớp thời gian của lô chính. Lượt 2 giữ nguyên dataset, số ca, dịch chuyển, recipe small, giới hạn nhãn và toàn bộ ngưỡng. Dùng SQLite riêng khi phát lại. Không đổi trạng thái nền tảng ngoài thao tác ứng dụng và giữ cả hai log.
 

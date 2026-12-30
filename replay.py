@@ -4,58 +4,29 @@ import json
 import math
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
-
-import pandas as pd
 
 from app import create_app, now, score_features, submit_feedback
-from features import InvalidRecord, transform, upstream
 from platform_api import Platform, PlatformError
+from replay_runner import prepare_replay_batch, run_replay_batch, simulated_outcome
+from settings_store import load_settings
 
 
 def log(**values):
     print(json.dumps({"utc": now(), **values}, ensure_ascii=False), flush=True)
 
 
-def simulated_outcome(features, observed):
-    if features["had_inpatient_days"] == 0 and features["num_medications"] >= 16:
-        return 1
-    return observed
-
-
 def replay(app, client, args):
-    dataset = pd.read_csv(args.csv, keep_default_na=False)
-    prepared = upstream().preprocess_uci_diabetes_data(dataset)
-    eligible = upstream().calibration_partitions(prepared, args.seed)["replay"]
-    eligible = eligible.sample(frac=1, random_state=args.seed)
-    batch = []
-    for index in eligible.index:
-        try:
-            features = transform(dataset.loc[index].to_dict())
-        except InvalidRecord:
-            continue  # The manual form and replay reject the same out-of-domain rows.
-        label = int(eligible.loc[index, "readmit_30_days"])
-        batch.append((features, simulated_outcome(features, label) if args.drill else label))
-        if len(batch) == args.count:
-            break
-    if len(batch) != args.count:
-        raise PlatformError("Tập Replay không có đủ hồ sơ hợp lệ.")
-    if args.align:
-        time.sleep((args.align_offset - time.time()) % args.align + 3)
-    if not client.key and os.getenv("MLOPS_OWNER_EMAIL") and os.getenv("MLOPS_OWNER_PASSWORD"):
-        client.owner_headers()
-
-    def send(case):
-        features, label = case
-        arrives = (datetime.now(timezone.utc) + timedelta(seconds=args.delay)).isoformat(timespec="seconds")
-        result = score_features(app, client, features, label, arrives)
-        return {"prediction": result["prediction_id"][:8], "version": result["model_version_id"][:8],
-                "outcome_available_at": arrives, "utc": now()}
-
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for receipt in pool.map(send, batch):
-            log(event="predict", **receipt)
+    batch, _ = prepare_replay_batch(args.csv, count=args.count, seed=args.seed, drill=args.drill)
+    run_replay_batch(
+        batch,
+        score_fn=lambda c, features, label, arrives: score_features(app, c, features, label, arrives),
+        client=client,
+        delay=args.delay,
+        workers=args.workers,
+        align=args.align,
+        align_offset=args.align_offset,
+        on_receipt=lambda receipt: log(event="predict", **receipt),
+    )
 
 
 def main():
@@ -74,10 +45,22 @@ def main():
     feedback.add_argument("--watch", type=int, default=0, help="Seconds to poll CT and release mature outcomes")
     commands.add_parser("status")
     args = parser.parse_args()
-    if args.command == "predict" and (not args.csv or not 1 <= args.count <= 20000 or not math.isfinite(args.delay) or not 0 <= args.delay <= 86400 or not 0 <= args.align <= 86400 or not 0 <= args.align_offset < max(1, args.align)):
-        parser.error("Cần CSV công khai, số ca dương và độ trễ không âm.")
+    app = create_app()
+    settings = load_settings(app.config["DATABASE"])
+    if args.command == "predict":
+        csv_path = args.csv or settings.last_csv_path
+        args.csv = csv_path
+        if (
+            not csv_path
+            or not 1 <= args.count <= 20000
+            or not math.isfinite(args.delay)
+            or not 0 <= args.delay <= 86400
+            or not 0 <= args.align <= 86400
+            or not 0 <= args.align_offset < max(1, args.align)
+        ):
+            parser.error("Cần CSV công khai, số ca dương và độ trễ không âm.")
     try:
-        client, app = Platform(), create_app()
+        client = Platform(settings)
         if args.command == "predict":
             replay(app, client, args)
         elif args.command == "status":

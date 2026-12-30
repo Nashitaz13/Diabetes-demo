@@ -1,5 +1,10 @@
+.env
 .venv/
 __pycache__/
+*.pyc
 .pytest_cache/
-*.sqlite3*
-.env
+*.sqlite3
+*.sqlite3-*
+*.key
+uploads/
+.vscode/
