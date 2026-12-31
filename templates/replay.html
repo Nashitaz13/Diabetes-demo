@@ -62,8 +62,10 @@
       <div class="actions">
         <button id="replay-start" type="submit" {% if job.running %}disabled{% endif %}>Bắt đầu phát lại</button>
         <button id="replay-stop" type="button" class="secondary" {% if not job.running %}disabled{% endif %}>Dừng lô đang chạy</button>
+        <button id="replay-reset" type="button" class="danger" {% if job.running %}disabled{% endif %}>Đặt lại dữ liệu</button>
       </div>
       <p id="replay-error" role="alert" class="error notice" hidden></p>
+      <p id="replay-reset-status" role="status" class="notice" hidden></p>
     </form>
   </section>
 

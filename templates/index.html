@@ -6,8 +6,7 @@
 {% endif %}
 {% if message and not errors %}<p role="alert" class="error notice">{{ message }}</p>{% endif %}
 <section id="cases" class="surface">
-  {% set pending = cases|selectattr("pending")|list %}
-  <div class="heading"><h2>{{ pending|length|count_vi }} hồ sơ chưa có kết quả</h2><a class="secondary" href="#record">Nhập hồ sơ</a></div>
+  <div class="heading"><h2>{{ pending_count|count_vi }} hồ sơ chưa có kết quả</h2><a class="secondary" href="#record">Nhập hồ sơ</a></div>
   <div class="heading clock">
     <p><strong>Hôm nay (mô phỏng): <time id="today" data-start="{{ today.strftime('%Y-%m-%dT%H:%M:%SZ') }}" data-clock="{{ clock }}" data-seconds="{{ followup_seconds }}">{{ today.strftime('%d/%m/%Y %H:%M') }}</time></strong> · {{ followup_seconds|count_vi }} giây tương ứng 30 ngày.</p>
     <a href="{{ '/#cases' if by_score else '/?sort=score#cases' }}">{{ 'Ưu tiên ca đến hạn' if by_score else 'Xếp theo điểm nguy cơ' }}</a>
@@ -62,6 +61,24 @@
     </tbody>
   </table>
   </div>
+  {% if total_pages > 1 %}
+  <nav class="pagination" aria-label="Phân trang hồ sơ">
+    <span class="muted-inline">Hiển thị {{ ((current_page - 1) * page_size + 1)|count_vi }}–{{ ([current_page * page_size, total_cases]|min)|count_vi }} trên {{ total_cases|count_vi }} hồ sơ</span>
+    <div class="pagination-controls">
+      {% if current_page > 1 %}
+      <a class="secondary" href="{{ url_for('index', page=current_page - 1, sort='score' if by_score else none) }}#cases">Trước</a>
+      {% else %}
+      <span class="page-disabled" aria-disabled="true">Trước</span>
+      {% endif %}
+      <span class="page-indicator">Trang {{ current_page }} / {{ total_pages }}</span>
+      {% if current_page < total_pages %}
+      <a class="secondary" href="{{ url_for('index', page=current_page + 1, sort='score' if by_score else none) }}#cases">Sau</a>
+      {% else %}
+      <span class="page-disabled" aria-disabled="true">Sau</span>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
   {% else %}<p class="muted">Nhập hồ sơ đầu tiên để bắt đầu theo dõi hoặc dùng trang <a href="{{ url_for('replay_page') }}">Phát lại dữ liệu</a>.</p>{% endif %}
 </section>
 <section id="record" class="surface">

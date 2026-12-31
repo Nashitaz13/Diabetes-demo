@@ -600,3 +600,94 @@ def test_web_csv_upload_and_batch_replay_executes_and_saves_cases(tmp_path):
             break
         time.sleep(0.05)
     assert status_data["state"] == "completed" and status_data["sent"] == 2
+
+
+def test_demo_reset_clears_cases_and_replay_state(tmp_path, monkeypatch):
+    from settings_store import save_settings
+
+    monkeypatch.setenv("MLOPS_ENDPOINT_URL", "http://127.0.0.1:5001/projects/proj-reset/champion/predict")
+    monkeypatch.setenv("MLOPS_API_KEY", "test-key")
+    platform = FakePlatform()
+    app = create_app({
+        "DATABASE": tmp_path / "reset.sqlite3",
+        "UPLOAD_DIR": tmp_path / "uploads",
+        "PLATFORM": lambda: platform,
+    })
+    web = app.test_client()
+
+    assert 'id="reset-demo-settings"' in web.get("/settings").text
+    assert 'id="replay-reset"' in web.get("/replay").text
+
+    # Insert 2 cases with distinct prediction_ids
+    counter = iter(("pred-reset-1", "pred-reset-2", "pred-reset-3"))
+    monkeypatch.setattr(
+        platform,
+        "predict",
+        lambda features: {
+            "prediction_id": next(counter),
+            "model_version_id": "ver-1",
+            "prediction": "1",
+            "probability": 0.42,
+            "decision_threshold": 0.11,
+        },
+    )
+    assert web.post("/predict", data=SAMPLE).status_code == 303
+    assert web.post("/predict", data=SAMPLE).status_code == 303
+    with database(app) as db:
+        assert db.execute("SELECT COUNT(*) FROM cases").fetchone()[0] == 2
+
+    # Save a CSV path in settings to verify default reset preserves it
+    csv_file = tmp_path / "uploads" / "demo_saved.csv"
+    csv_file.parent.mkdir(parents=True, exist_ok=True)
+    csv_file.write_text("col\n1\n", encoding="utf-8")
+    save_settings(app.config["DATABASE"], {"last_csv_path": str(csv_file), "last_csv_name": "demo_saved.csv"})
+
+    resp = web.post("/api/demo/reset", json={"clear_csv": False})
+    assert resp.status_code == 200
+    payload = resp.json
+    assert payload["ok"] is True
+    assert payload["deleted_cases"] == 2
+    assert payload["cleared_csv"] is False
+    assert payload["job"]["state"] == "idle"
+    with database(app) as db:
+        assert db.execute("SELECT COUNT(*) FROM cases").fetchone()[0] == 0
+    assert csv_file.is_file()
+
+    # Next prediction starts back at HS-0001 (id=1)
+    assert web.post("/predict", data=SAMPLE).status_code == 303
+    with database(app) as db:
+        row = db.execute("SELECT id FROM cases").fetchone()
+        assert row["id"] == 1
+
+    # Reset with clear_csv=True removes uploaded CSV too
+    resp2 = web.post("/api/demo/reset", json={"clear_csv": True})
+    assert resp2.status_code == 200
+    assert resp2.json["cleared_csv"] is True
+    assert not csv_file.exists()
+
+
+def test_cases_table_paginates_20_rows_per_page(tmp_path, monkeypatch):
+    monkeypatch.setenv("MLOPS_ENDPOINT_URL", "")
+    monkeypatch.setenv("MLOPS_PROJECT_ID", "")
+    app = create_app({"DATABASE": tmp_path / "pages.sqlite3"})
+    with database(app) as db, db:
+        db.executemany(
+            """INSERT INTO cases(prediction_id, version, prediction, predicted_at, due, probability, outcome, project_id)
+               VALUES (?, 'v', '1', '2026-01-01', '2099-01-01', ?, NULL, '')""",
+            [(f"p-{i}", i / 100.0) for i in range(1, 26)],
+        )
+    web = app.test_client()
+
+    page1 = web.get("/?sort=score").text
+    assert "25 hồ sơ chưa có kết quả" in page1
+    assert "Hiển thị 1–20 trên 25 hồ sơ" in page1
+    assert "Trang 1 / 2" in page1
+    assert page1.count('id="hs-') == 20
+    assert "page=2&amp;sort=score" in page1
+
+    page2 = web.get("/?page=2&sort=score").text
+    assert "25 hồ sơ chưa có kết quả" in page2
+    assert "Hiển thị 21–25 trên 25 hồ sơ" in page2
+    assert "Trang 2 / 2" in page2
+    assert page2.count('id="hs-') == 5
+    assert "page=1&amp;sort=score" in page2

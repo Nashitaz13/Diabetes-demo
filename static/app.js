@@ -140,6 +140,46 @@ if (settingsForm) {
       testBtn.disabled = false;
     }
   });
+
+  const resetBtn = document.querySelector("#reset-demo-settings");
+  const clearCsvBox = document.querySelector("#reset-clear-csv");
+  const resetStatus = document.querySelector("#reset-demo-status");
+  resetBtn?.addEventListener("click", async () => {
+    const clearCsv = Boolean(clearCsvBox?.checked);
+    const confirmMsg = clearCsv
+      ? "Xóa toàn bộ hồ sơ theo dõi cục bộ, nhật ký phát lại và tệp CSV đã lưu?"
+      : "Xóa toàn bộ hồ sơ theo dõi cục bộ và nhật ký phát lại để bắt đầu lại từ HS-0001?";
+    if (!window.confirm(confirmMsg)) return;
+    resetBtn.disabled = true;
+    if (resetStatus) {
+      resetStatus.hidden = false;
+      resetStatus.className = "notice";
+      resetStatus.textContent = "Đang xóa dữ liệu…";
+    }
+    try {
+      const response = await fetch("/api/demo/reset", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({clear_csv: clearCsv}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không đặt lại được dữ liệu demo.");
+      if (resetStatus) {
+        resetStatus.className = "notice status-ok";
+        resetStatus.textContent = data.message || "Đã đặt lại dữ liệu demo.";
+      }
+      if (clearCsv && clearCsvBox) {
+        clearCsvBox.closest("label")?.remove();
+      }
+    } catch (error) {
+      if (resetStatus) {
+        resetStatus.className = "notice error";
+        resetStatus.textContent = error.message;
+      }
+    } finally {
+      resetBtn.disabled = false;
+    }
+  });
 }
 
 // Replay page: CSV upload, start/stop & live status polling
@@ -147,6 +187,8 @@ const replayForm = document.querySelector("#replay-form");
 if (replayForm) {
   const startBtn = document.querySelector("#replay-start");
   const stopBtn = document.querySelector("#replay-stop");
+  const resetBtn = document.querySelector("#replay-reset");
+  const resetStatus = document.querySelector("#replay-reset-status");
   const errorBox = document.querySelector("#replay-error");
   const badge = document.querySelector("#replay-badge");
   const note = document.querySelector("#replay-note");
@@ -211,6 +253,7 @@ if (replayForm) {
     }
     if (startBtn) startBtn.disabled = Boolean(job.running);
     if (stopBtn) stopBtn.disabled = !job.running;
+    if (resetBtn) resetBtn.disabled = Boolean(job.running);
     if (job.csv_name && savedCsvNote) {
       savedCsvNote.textContent = `Tệp đã lưu sẵn: ${job.csv_name} (có thể để trống ô chọn tệp để dùng lại ngay).`;
     }
@@ -267,6 +310,41 @@ if (replayForm) {
       if (response.ok) renderJob(await response.json());
     } finally {
       ensurePolling();
+    }
+  });
+
+  resetBtn?.addEventListener("click", async () => {
+    if (!window.confirm("Xóa toàn bộ hồ sơ theo dõi cục bộ và nhật ký phát lại để bắt đầu lại từ HS-0001?")) return;
+    resetBtn.disabled = true;
+    if (errorBox) {
+      errorBox.hidden = true;
+      errorBox.textContent = "";
+    }
+    if (resetStatus) {
+      resetStatus.hidden = false;
+      resetStatus.className = "notice";
+      resetStatus.textContent = "Đang xóa dữ liệu…";
+    }
+    try {
+      const response = await fetch("/api/demo/reset", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({clear_csv: false}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không đặt lại được dữ liệu demo.");
+      if (data.job) renderJob(data.job);
+      if (resetStatus) {
+        resetStatus.className = "notice status-ok";
+        resetStatus.textContent = data.message || "Đã đặt lại dữ liệu demo.";
+      }
+    } catch (error) {
+      if (resetStatus) {
+        resetStatus.className = "notice error";
+        resetStatus.textContent = error.message;
+      }
+    } finally {
+      resetBtn.disabled = false;
     }
   });
 

@@ -304,9 +304,27 @@ def create_app(config=None):
     def page(values=None, errors=None, message=None, status=200):
         clock = now()
         by_score = request.args.get("sort") == "score"
+        page_size = 20
+        try:
+            current_page = int(request.args.get("page", "1"))
+        except ValueError:
+            current_page = 1
+        current_page = max(1, current_page)
         project_id = _project_scope(app)
         followup_seconds = active_followup_seconds(app)
         with database(app) as db:
+            totals = db.execute(
+                """SELECT COUNT(*) AS total,
+                          SUM(CASE WHEN outcome IS NULL AND unreachable IS NULL THEN 1 ELSE 0 END) AS pending
+                   FROM cases
+                   WHERE COALESCE(project_id, '') = ?""",
+                (project_id,),
+            ).fetchone()
+            total_cases = int(totals["total"] or 0)
+            pending_count = int(totals["pending"] or 0)
+            total_pages = max(1, math.ceil(total_cases / page_size))
+            current_page = min(current_page, total_pages)
+            offset = (current_page - 1) * page_size
             cases = db.execute("""
                 SELECT *, strftime('%d/%m/%Y', discharge) AS discharge_date,
                        strftime('%d/%m/%Y', discharge, '+30 days') AS deadline,
@@ -315,8 +333,9 @@ def create_app(config=None):
                 FROM cases
                 WHERE COALESCE(project_id, '') = ?
                 ORDER BY CASE WHEN ? THEN 0 WHEN NOT pending THEN 2
-                              WHEN mature THEN 0 ELSE 1 END, probability DESC, id DESC""",
-                (clock, project_id, by_score),
+                              WHEN mature THEN 0 ELSE 1 END, probability DESC, id DESC
+                LIMIT ? OFFSET ?""",
+                (clock, project_id, by_score, page_size, offset),
             ).fetchall()
         return render_template(
             "index.html",
@@ -331,6 +350,11 @@ def create_app(config=None):
             values=values or {},
             errors=errors or {},
             cases=cases,
+            pending_count=pending_count,
+            total_cases=total_cases,
+            current_page=current_page,
+            total_pages=total_pages,
+            page_size=page_size,
             message=message,
         ), status
 
@@ -587,6 +611,42 @@ def create_app(config=None):
     def api_replay_stop():
         stopped = app.config["REPLAY_MANAGER"].stop()
         return jsonify({"stopping": stopped, **app.config["REPLAY_MANAGER"].snapshot()})
+
+    @app.post("/api/demo/reset")
+    def api_demo_reset():
+        payload = request.get_json(silent=True) or {}
+        clear_csv = bool(payload.get("clear_csv"))
+        try:
+            job_snapshot = app.config["REPLAY_MANAGER"].reset()
+        except PlatformError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 409
+
+        project_id = _project_scope(app)
+        with database(app) as db, db:
+            cursor = db.execute("DELETE FROM cases WHERE COALESCE(project_id, '') = ?", (project_id,))
+            deleted = int(cursor.rowcount if cursor.rowcount is not None else 0)
+
+        if clear_csv:
+            current = active_settings(app)
+            saved_path = Path(current.last_csv_path) if current.last_csv_path else None
+            upload_root = Path(app.config["UPLOAD_DIR"]).resolve()
+            if saved_path is not None:
+                try:
+                    resolved = saved_path.resolve()
+                    if resolved.is_relative_to(upload_root) and resolved.is_file():
+                        resolved.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            save_settings(app.config["DATABASE"], {"last_csv_path": "", "last_csv_name": ""})
+
+        extra = " và đã xóa tệp CSV lưu sẵn" if clear_csv else ""
+        return jsonify({
+            "ok": True,
+            "deleted_cases": deleted,
+            "cleared_csv": clear_csv,
+            "job": job_snapshot,
+            "message": f"Đã xóa {deleted} hồ sơ{extra} và đặt lại trạng thái demo.",
+        })
 
     @app.get("/ct")
     def status():

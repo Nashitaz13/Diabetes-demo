@@ -163,7 +163,11 @@ class ReplayJobManager:
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
-        self._state: dict = {
+        self._state: dict = self._initial_state()
+
+    @staticmethod
+    def _initial_state() -> dict:
+        return {
             "job_id": None,
             "state": "idle",
             "status_note": "",
@@ -180,6 +184,18 @@ class ReplayJobManager:
             "feedback_report": None,
             "logs": deque(maxlen=50),
         }
+
+    def reset(self) -> dict:
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                raise PlatformError("Đang có một lô phát lại chạy. Hãy bấm Dừng trước khi xóa dữ liệu.")
+            self._stop_event = threading.Event()
+            self._state = self._initial_state()
+            return {
+                **{k: v for k, v in self._state.items() if k != "logs"},
+                "logs": [],
+                "running": False,
+            }
 
     def is_running(self) -> bool:
         with self._lock:
